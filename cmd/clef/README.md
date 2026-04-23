@@ -67,8 +67,7 @@ The security model of Clef is as follows:
 * Clef also communicates with whatever process that invoked the binary, via stdin/stdout.
   * This channel is considered 'trusted'. Over this channel, approvals and passwords are communicated.
 
-The general flow for signing a transaction using e.g. Geth is as follows:
-![image](sign_flow.png)
+The general flow for signing a transaction using e.g. Geth is as follows: ![image](../../.gitbook/assets/sign_flow.png)
 
 In this case, `geth` would be started with `--signer http://localhost:8550` and would relay requests to `eth.sendTransaction`.
 
@@ -87,27 +86,25 @@ Some snags and todos
 * [ ] Have a default timeout on signing operations, so that if the user has not answered within e.g. 60 seconds, the request is rejected.
 * [ ] `account_signRawTransaction`
 * [ ] `account_bulkSignTransactions([] transactions)` should
-   * only exist if enabled via config/flag
-   * only allow non-data-sending transactions
-   * all txs must use the same `from`-account
-   * let the user confirm, showing
-      * the total amount
-      * the number of unique recipients
-
-* Geth todos
-    - The signer should pass the `Origin` header as call-info to the UI. As of right now, the way that info about the request is put together is a bit of a hack into the HTTP server. This could probably be greatly improved.
-    - Relay: Geth should be started in `geth --signer localhost:8550`.
-    - Currently, the Geth APIs use `common.Address` in the arguments to transaction submission (e.g `to` field). This type is 20 `bytes`, and is incapable of carrying checksum information. The signer uses `common.MixedcaseAddress`, which retains the original input.
-    - The Geth API should switch to use the same type, and relay `to`-account verbatim to the external API.
+  * only exist if enabled via config/flag
+  * only allow non-data-sending transactions
+  * all txs must use the same `from`-account
+  * let the user confirm, showing
+    * the total amount
+    * the number of unique recipients
+* [ ] Geth todos
+  * The signer should pass the `Origin` header as call-info to the UI. As of right now, the way that info about the request is put together is a bit of a hack into the HTTP server. This could probably be greatly improved.
+  * Relay: Geth should be started in `geth --signer localhost:8550`.
+  * Currently, the Geth APIs use `common.Address` in the arguments to transaction submission (e.g `to` field). This type is 20 `bytes`, and is incapable of carrying checksum information. The signer uses `common.MixedcaseAddress`, which retains the original input.
+  * The Geth API should switch to use the same type, and relay `to`-account verbatim to the external API.
 * [x] Storage
-    * [x] An encrypted key-value storage should be implemented.
-    * See [rules.md](rules.md) for more info about this.
-* Another potential thing to introduce is pairing.
+  * [x] An encrypted key-value storage should be implemented.
+  * [ ] See [rules.md](rules.md) for more info about this.
+* [ ] Another potential thing to introduce is pairing.
   * To prevent spurious requests which users just accept, implement a way to "pair" the caller with the signer (external API).
   * Thus Geth/cpp would cryptographically handshake and afterwards the caller would be allowed to make signing requests.
   * This feature would make the addition of rules less dangerous.
-
-* Wallets / accounts. Add API methods for wallets.
+* [ ] Wallets / accounts. Add API methods for wallets.
 
 ## Communication
 
@@ -128,8 +125,7 @@ An example (insecure) proof-of-concept has been implemented in `pythonsigner.py`
 The model is as follows:
 
 * The user starts the UI app (`pythonsigner.py`).
-* The UI app starts `clef` with `--stdio-ui`, and listens to the
-process output for confirmation-requests.
+* The UI app starts `clef` with `--stdio-ui`, and listens to the process output for confirmation-requests.
 * `clef` opens the external HTTP API.
 * When the `signer` receives requests, it sends a JSON-RPC request via `stdout`.
 * The UI app prompts the user accordingly, and responds to `clef`.
@@ -140,17 +136,18 @@ process output for confirmation-requests.
 See the [external API changelog](extapi_changelog.md) for information about changes to this API.
 
 ### Encoding
-- number: positive integers that are hex encoded
-- data: hex encoded data
-- string: ASCII string
+
+* number: positive integers that are hex encoded
+* data: hex encoded data
+* string: ASCII string
 
 All hex encoded values must be prefixed with `0x`.
 
-### account_new
+### account\_new
 
 #### Create new password protected account
 
-The signer will generate a new private key, encrypt it according to [web3 keystore spec](https://ethereum.org/en/developers/docs/data-structures-and-encoding/web3-secret-storage/) and store it in the keystore directory.  
+The signer will generate a new private key, encrypt it according to [web3 keystore spec](https://ethereum.org/en/developers/docs/data-structures-and-encoding/web3-secret-storage/) and store it in the keystore directory.\
 The client is responsible for creating a backup of the keystore. If the keystore is lost there is no method of retrieving lost accounts.
 
 #### Arguments
@@ -158,9 +155,11 @@ The client is responsible for creating a backup of the keystore. If the keystore
 None
 
 #### Result
-  - address [string]: account address that is derived from the generated key
+
+* address \[string]: account address that is derived from the generated key
 
 #### Sample call
+
 ```json
 {
   "id": 0,
@@ -169,7 +168,9 @@ None
   "params": []
 }
 ```
+
 Response
+
 ```json
 {
   "id": 0,
@@ -178,20 +179,23 @@ Response
 }
 ```
 
-### account_list
+### account\_list
 
 #### List available accounts
-   List all accounts that this signer currently manages
+
+List all accounts that this signer currently manages
 
 #### Arguments
 
 None
 
 #### Result
-  - array with account records:
-     - account.address [string]: account address that is derived from the generated key
+
+* array with account records:
+  * account.address \[string]: account address that is derived from the generated key
 
 #### Sample call
+
 ```json
 {
   "id": 1,
@@ -199,7 +203,9 @@ None
   "method": "account_list"
 }
 ```
+
 Response
+
 ```json
 {
   "id": 1,
@@ -211,29 +217,32 @@ Response
 }
 ```
 
-### account_signTransaction
+### account\_signTransaction
 
 #### Sign transactions
-   Signs a transaction and responds with the signed transaction in RLP-encoded and JSON forms.
+
+Signs a transaction and responds with the signed transaction in RLP-encoded and JSON forms.
 
 #### Arguments
-  1. transaction object:
-     - `from` [address]: account to send the transaction from
-     - `to` [address]: receiver account. If omitted or `0x`, will cause contract creation.
-     - `gas` [number]: maximum amount of gas to burn
-     - `gasPrice` [number]: gas price
-     - `value` [number:optional]: amount of Wei to send with the transaction
-     - `data` [data:optional]:  input data
-     - `nonce` [number]: account nonce
-  2. method signature [string:optional]
-       - The method signature, if present, is to aid decoding the calldata. Should consist of `methodname(paramtype,...)`, e.g. `transfer(uint256,address)`. The signer may use this data to parse the supplied calldata, and show the user. The data, however, is considered totally untrusted, and reliability is not expected.
 
+1. transaction object:
+   * `from` \[address]: account to send the transaction from
+   * `to` \[address]: receiver account. If omitted or `0x`, will cause contract creation.
+   * `gas` \[number]: maximum amount of gas to burn
+   * `gasPrice` \[number]: gas price
+   * `value` \[number:optional]: amount of Wei to send with the transaction
+   * `data` \[data:optional]: input data
+   * `nonce` \[number]: account nonce
+2. method signature \[string:optional]
+   * The method signature, if present, is to aid decoding the calldata. Should consist of `methodname(paramtype,...)`, e.g. `transfer(uint256,address)`. The signer may use this data to parse the supplied calldata, and show the user. The data, however, is considered totally untrusted, and reliability is not expected.
 
 #### Result
-  - raw [data]: signed transaction in RLP encoded form
-  - tx [json]: signed transaction in JSON form
+
+* raw \[data]: signed transaction in RLP encoded form
+* tx \[json]: signed transaction in JSON form
 
 #### Sample call
+
 ```json
 {
   "id": 2,
@@ -252,6 +261,7 @@ Response
   ]
 }
 ```
+
 Response
 
 ```json
@@ -275,8 +285,8 @@ Response
   }
 }
 ```
-#### Sample call with ABI-data
 
+#### Sample call with ABI-data
 
 ```json
 {
@@ -297,6 +307,7 @@ Response
   ]
 }
 ```
+
 Response
 
 ```json
@@ -322,29 +333,34 @@ Response
 ```
 
 Bash example:
+
 ```bash
 > curl -H "Content-Type: application/json" -X POST --data '{"jsonrpc":"2.0","method":"account_signTransaction","params":[{"from":"0x694267f14675d7e1b9494fd8d72fefe1755710fa","gas":"0x333","gasPrice":"0x1","nonce":"0x0","to":"0x07a565b7ed7d7a678680a4c162885bedbb695fe0", "value":"0x0", "data":"0x4401a6e40000000000000000000000000000000000000000000000000000000000000012"},"safeSend(address)"],"id":67}' http://localhost:8550/
 
 {"jsonrpc":"2.0","id":67,"result":{"raw":"0xf88380018203339407a565b7ed7d7a678680a4c162885bedbb695fe080a44401a6e4000000000000000000000000000000000000000000000000000000000000001226a0223a7c9bcf5531c99be5ea7082183816eb20cfe0bbc322e97cc5c7f71ab8b20ea02aadee6b34b45bb15bc42d9c09de4a6754e7000908da72d48cc7704971491663","tx":{"nonce":"0x0","gasPrice":"0x1","gas":"0x333","to":"0x07a565b7ed7d7a678680a4c162885bedbb695fe0","value":"0x0","input":"0x4401a6e40000000000000000000000000000000000000000000000000000000000000012","v":"0x26","r":"0x223a7c9bcf5531c99be5ea7082183816eb20cfe0bbc322e97cc5c7f71ab8b20e","s":"0x2aadee6b34b45bb15bc42d9c09de4a6754e7000908da72d48cc7704971491663","hash":"0xeba2df809e7a612a0a0d444ccfa5c839624bdc00dd29e3340d46df3870f8a30e"}}}
 ```
 
-### account_signData
+### account\_signData
 
 #### Sign data
-   Signs a chunk of data and returns the calculated signature.
+
+Signs a chunk of data and returns the calculated signature.
 
 #### Arguments
-  - content type [string]: type of signed data
-     - `text/validator`: hex data with a custom validator defined in a contract
-     - `application/clique`: [clique](https://github.com/ethereum/EIPs/issues/225) headers
-     - `text/plain`: simple hex data validated by `account_ecRecover`
-  - account [address]: account to sign with
-  - data [object]: data to sign
+
+* content type \[string]: type of signed data
+  * `text/validator`: hex data with a custom validator defined in a contract
+  * `application/clique`: [clique](https://github.com/ethereum/EIPs/issues/225) headers
+  * `text/plain`: simple hex data validated by `account_ecRecover`
+* account \[address]: account to sign with
+* data \[object]: data to sign
 
 #### Result
-  - calculated signature [data]
+
+* calculated signature \[data]
 
 #### Sample call
+
 ```json
 {
   "id": 3,
@@ -357,6 +373,7 @@ Bash example:
   ]
 }
 ```
+
 Response
 
 ```json
@@ -367,19 +384,23 @@ Response
 }
 ```
 
-### account_signTypedData
+### account\_signTypedData
 
 #### Sign data
-   Signs a chunk of structured data conformant to [EIP-712](https://github.com/ethereum/EIPs/blob/master/EIPS/eip-712.md) and returns the calculated signature.
+
+Signs a chunk of structured data conformant to [EIP-712](https://github.com/ethereum/EIPs/blob/master/EIPS/eip-712.md) and returns the calculated signature.
 
 #### Arguments
-  - account [address]: account to sign with
-  - data [object]: data to sign
+
+* account \[address]: account to sign with
+* data \[object]: data to sign
 
 #### Result
-  - calculated signature [data]
+
+* calculated signature \[data]
 
 #### Sample call
+
 ```json
 {
   "id": 68,
@@ -454,6 +475,7 @@ Response
   ]
 }
 ```
+
 Response
 
 ```json
@@ -464,20 +486,23 @@ Response
 }
 ```
 
-### account_ecRecover
+### account\_ecRecover
 
 #### Recover the signing address
 
 Derive the address from the account that was used to sign data with content type `text/plain` and the signature.
 
 #### Arguments
-  - data [data]: data that was signed
-  - signature [data]: the signature to verify
+
+* data \[data]: data that was signed
+* signature \[data]: the signature to verify
 
 #### Result
-  - derived account [address]
+
+* derived account \[address]
 
 #### Sample call
+
 ```json
 {
   "id": 4,
@@ -489,6 +514,7 @@ Derive the address from the account that was used to sign data with content type
   ]
 }
 ```
+
 Response
 
 ```json
@@ -499,7 +525,7 @@ Response
 }
 ```
 
-### account_version
+### account\_version
 
 #### Get external API version
 
@@ -511,9 +537,10 @@ None
 
 #### Result
 
-* external API version [string]
+* external API version \[string]
 
 #### Sample call
+
 ```json
 {
   "id": 0,
@@ -524,6 +551,7 @@ None
 ```
 
 Response
+
 ```json
 {
     "id": 0,
@@ -536,31 +564,29 @@ Response
 
 These methods needs to be implemented by a UI listener.
 
-By starting the signer with the switch `--stdio-ui-test`, the signer will invoke all known methods, and expect the UI to respond with
-denials. This can be used during development to ensure that the API is (at least somewhat) correctly implemented.
-See `pythonsigner`, which can be invoked via `python3 pythonsigner.py test` to perform the 'denial-handshake-test'.
+By starting the signer with the switch `--stdio-ui-test`, the signer will invoke all known methods, and expect the UI to respond with denials. This can be used during development to ensure that the API is (at least somewhat) correctly implemented. See `pythonsigner`, which can be invoked via `python3 pythonsigner.py test` to perform the 'denial-handshake-test'.
 
 All methods in this API use object-based parameters, so that there can be no mixup of parameters: each piece of data is accessed by key.
 
 See the [ui API changelog](intapi_changelog.md) for information about changes to this API.
 
-OBS! A slight deviation from `json` standard is in place: every request and response should be confined to a single line.
-Whereas the `json` specification allows for linebreaks, linebreaks __should not__ be used in this communication channel, to make
-things simpler for both parties.
+OBS! A slight deviation from `json` standard is in place: every request and response should be confined to a single line. Whereas the `json` specification allows for linebreaks, linebreaks **should not** be used in this communication channel, to make things simpler for both parties.
 
 ### ApproveTx / `ui_approveTx`
 
 Invoked when there's a transaction for approval.
 
-
 #### Sample call
 
 Here's a method invocation:
+
 ```bash
 
 curl -i -H "Content-Type: application/json" -X POST --data '{"jsonrpc":"2.0","method":"account_signTransaction","params":[{"from":"0x694267f14675d7e1b9494fd8d72fefe1755710fa","gas":"0x333","gasPrice":"0x1","nonce":"0x0","to":"0x07a565b7ed7d7a678680a4c162885bedbb695fe0", "value":"0x0", "data":"0x4401a6e40000000000000000000000000000000000000000000000000000000000000012"},"safeSend(address)"],"id":67}' http://localhost:8550/
 ```
+
 Results in the following invocation on the UI:
+
 ```json
 
 {
@@ -601,6 +627,7 @@ Results in the following invocation on the UI:
 ```
 
 The same method invocation, but with invalid data:
+
 ```bash
 
 curl -i -H "Content-Type: application/json" -X POST --data '{"jsonrpc":"2.0","method":"account_signTransaction","params":[{"from":"0x694267f14675d7e1b9494fd8d72fefe1755710fa","gas":"0x333","gasPrice":"0x1","nonce":"0x0","to":"0x07a565b7ed7d7a678680a4c162885bedbb695fe0", "value":"0x0", "data":"0x4401a6e40000000000000002000000000000000000000000000000000000000000000012"},"safeSend(address)"],"id":67}' http://localhost:8550/
@@ -647,7 +674,6 @@ curl -i -H "Content-Type: application/json" -X POST --data '{"jsonrpc":"2.0","me
 ```
 
 One which has missing `to`, but with no `data`:
-
 
 ```json
 
@@ -717,7 +743,6 @@ Invoked when a request for account listing has been made.
 }
 
 ```
-
 
 ### ApproveSignData / `ui_approveSignData`
 
@@ -810,13 +835,14 @@ The UI should show the error (a single message) to the user. Does not expect res
 
 ### OnApprovedTx / `ui_onApprovedTx`
 
-`OnApprovedTx` is called when a transaction has been approved and signed. The call contains the return value that will be sent to the external caller.  The return value from this method is ignored - the reason for having this callback is to allow the ruleset to keep track of approved transactions.
+`OnApprovedTx` is called when a transaction has been approved and signed. The call contains the return value that will be sent to the external caller. The return value from this method is ignored - the reason for having this callback is to allow the ruleset to keep track of approved transactions.
 
 When implementing rate-limited rules, this callback should be used.
 
 TLDR; Use this method to keep track of signed transactions, instead of using the data in `ApproveTx`.
 
 Example call:
+
 ```json
 
 {
@@ -845,10 +871,10 @@ Example call:
 
 ### OnSignerStartup / `ui_onSignerStartup`
 
-This method provides the UI with information about what API version the signer uses (both internal and external) as well as build-info and external API,
-in k/v-form.
+This method provides the UI with information about what API version the signer uses (both internal and external) as well as build-info and external API, in k/v-form.
 
 Example call:
+
 ```json
 
 {
@@ -874,6 +900,7 @@ Example call:
 Invoked when Clef requires user input (e.g. a password).
 
 Example call:
+
 ```json
 
 {
@@ -890,7 +917,6 @@ Example call:
 }
 ```
 
-
 ### Rules for UI apis
 
 A UI should conform to the following rules.
@@ -906,17 +932,15 @@ A UI should conform to the following rules.
 * A UI SHOULD inform the user about the `SHA256` or `MD5` hash of the binary being executed
 * A UI SHOULD NOT maintain a secondary storage of data, e.g. list of accounts
   * The signer provides accounts
-* A UI SHOULD, to the best extent possible, use static linking / bundling, so that required libraries are bundled
-along with the UI.
-
+* A UI SHOULD, to the best extent possible, use static linking / bundling, so that required libraries are bundled along with the UI.
 
 ### UI Implementations
 
 There are a couple of implementation for a UI. We'll try to keep this list up to date.
 
-| Name | Repo | UI type| No external resources| Blocky support| Verifies permissions | Hash information | No secondary storage | Statically linked| Can modify parameters|
-| ---- | ---- | -------| ---- | ---- | ---- |---- | ---- | ---- | ---- |
-| QtSigner| https://github.com/holiman/qtsigner/ | Python3/QT-based| :+1:| :+1:| :+1:| :+1:| :+1:| :x: |  :+1: (partially)|
-| GtkSigner| https://github.com/holiman/gtksigner | Python3/GTK-based| :+1:| :x:| :x:| :+1:| :+1:| :x: |  :x: |
-| Frame | https://github.com/floating/frame/commits/go-signer | Electron-based| :x:| :x:| :x:| :x:| ?| :x: |  :x: |
-| Clef UI| https://github.com/ethereum/clef-ui | Golang/QT-based| :+1:| :+1:| :x:| :+1:| :+1:| :x: |  :+1: (approve tx only)|
+| Name      | Repo                                                | UI type           | No external resources | Blocky support | Verifies permissions | Hash information | No secondary storage | Statically linked | Can modify parameters        |
+| --------- | --------------------------------------------------- | ----------------- | --------------------- | -------------- | -------------------- | ---------------- | -------------------- | ----------------- | ---------------------------- |
+| QtSigner  | https://github.com/holiman/qtsigner/                | Python3/QT-based  | :thumbsup:            | :thumbsup:     | :thumbsup:           | :thumbsup:       | :thumbsup:           | :x:               | :thumbsup: (partially)       |
+| GtkSigner | https://github.com/holiman/gtksigner                | Python3/GTK-based | :thumbsup:            | :x:            | :x:                  | :thumbsup:       | :thumbsup:           | :x:               | :x:                          |
+| Frame     | https://github.com/floating/frame/commits/go-signer | Electron-based    | :x:                   | :x:            | :x:                  | :x:              | ?                    | :x:               | :x:                          |
+| Clef UI   | https://github.com/ethereum/clef-ui                 | Golang/QT-based   | :thumbsup:            | :thumbsup:     | :x:                  | :thumbsup:       | :thumbsup:           | :x:               | :thumbsup: (approve tx only) |
